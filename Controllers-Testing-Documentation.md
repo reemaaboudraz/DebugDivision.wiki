@@ -62,3 +62,88 @@
 | Test | Scenario | Expected |
 |---|---|---|
 | `testHealth_Success` | Health check request | `200 OK` "Authentication service is running" and no service methods are called |
+
+***
+
+# `EventControllerTest`
+## Setup
+`setUp()` runs before each test.
+- Builds `MockMvc` with full Spring Security context
+- Initializes two reusable test events (`testEvent`, `secondEvent`) and a `createEventRequest` used across the tests
+
+## Create event endpoint tests `POST /events/create`
+| Test | Scenario | Expected |
+|---|---|---|
+| `testCreateEvent_Success` | Valid create request | `200 OK` with `id` |
+| `testCreateEvent_MissingName` | Empty name triggers `IllegalArgumentException` | `400 Bad Request` |
+| `testCreateEvent_NegativeTickets` | Negative tickets triggers `IllegalArgumentException` | `400 Bad Request` |
+| `testCreateEvent_MissingCategory` | Empty category triggers `IllegalArgumentException` | `400 Bad Request` |
+| `testCreateEvent_ExecutionException` | Database error triggers `ExecutionException` | `500 Internal Server Error` |
+| `testCreateEvent_InvalidContentType` | Request sent as `TEXT_PLAIN` instead of JSON | `415 Unsupported Media Type` and `createEvent` is never called |
+
+## Get all events endpoint tests `GET /events`
+| Test | Scenario | Expected |
+|---|---|---|
+| `testGetAllEvents_Success` | Two events exist in Firestore | `200 OK` with list of 2 events and correct fields |
+| `testGetAllEvents_Empty` | No events exist in Firestore | `200 OK` with empty list |
+| `testGetAllEvents_ExecutionException` | Database error triggers `ExecutionException` | `500 Internal Server Error` |
+
+## Get event by ID endpoint tests `GET /events/{id}`
+| Test | Scenario | Expected |
+|---|---|---|
+| `testGetEventById_Success` | Valid ID, event exists | `200 OK` with `id`, `name`, `location`, `availableTickets` and `organizerId` |
+| `testGetEventById_NotFound` | ID not found in Firestore | `404 Not Found` |
+| `testGetEventById_ExecutionException` | Database error triggers `ExecutionException` | `500 Internal Server Error` |
+
+## Delete event endpoint tests `DELETE /events/{id}`
+| Test | Scenario | Expected |
+|---|---|---|
+| `testDeleteEvent_Success` | Valid ID, event exists | `200 OK` with `deleted` field containing the event ID |
+| `testDeleteEvent_ExecutionException` | Database error triggers `ExecutionException` | `500 Internal Server Error` |
+
+## Update event endpoint tests `PUT /events/{id}`
+| Test | Scenario | Expected |
+|---|---|---|
+| `testUpdateEvent_Success` | Valid ID and request body | `200 OK` with `id` |
+| `testUpdateEvent_NotFound` | ID not found triggers `IllegalArgumentException` "Event not found." | `404 Not Found` |
+| `testUpdateEvent_MissingCategory` | Empty category triggers `IllegalArgumentException` | `400 Bad Request` |
+| `testUpdateEvent_ExecutionException` | Database error triggers `ExecutionException` | `500 Internal Server Error` |
+| `testUpdateEvent_InvalidContentType` | Request sent as `TEXT_PLAIN` instead of JSON | `415 Unsupported Media Type` and `updateEvent` is never called |
+
+# `ReservationControllerTest`
+### Setup
+`setUp()` runs before each test.
+- Builds `MockMvc` with full Spring Security context
+- Initializes two reusable reservations (`testReservation`, `secondReservation`) and a `createReservationRequest` used across the tests
+
+## Create reservation endpoint tests `POST /reservations`
+| Test | Scenario | Expected |
+|---|---|---|
+| `testCreateReservation_Success` | Valid request body | `200 OK` with `id`, `eventId`, `userName`, `userEmail`, `numberOfTickets` and `status` |
+| `testCreateReservation_BadRequest_MissingField` | Null `eventId` triggers `IllegalArgumentException` | `400 Bad Request` "eventId is required." |
+| `testCreateReservation_BadRequest_NotEnoughTickets` | Not enough tickets triggers `IllegalArgumentException` | `400 Bad Request` "Not enough tickets available." |
+| `testCreateReservation_ServerError` | Database error triggers `ExecutionException` | `500 Internal Server Error` |
+| `testCreateReservation_InvalidContentType` | Request sent as `TEXT_PLAIN` instead of JSON | `415 Unsupported Media Type` and `createReservation` is never called |
+
+## Get reservation by ID endpoint tests `GET /reservations/{id}`
+| Test | Scenario | Expected |
+|---|---|---|
+| `testGetReservationById_Success` | Valid ID, reservation exists | `200 OK` with `id`, `userName` and `status` |
+| `testGetReservationById_NotFound` | ID not found in Firestore | `404 Not Found` |
+| `testGetReservationById_ServerError` | Database error triggers `ExecutionException` | `500 Internal Server Error` |
+
+## Get reservations by event endpoint tests `GET /reservations/event/{eventId}`
+| Test | Scenario | Expected |
+|---|---|---|
+| `testGetReservationsByEvent_Success` | Valid event ID with two reservations | `200 OK` with list of 2 reservations and correct `id` fields |
+| `testGetReservationsByEvent_Empty` | No reservations for event | `200 OK` with empty list |
+| `testGetReservationsByEvent_ServerError` | Database error triggers `ExecutionException` | `500 Internal Server Error` |
+
+## Get reservations by user endpoint tests `GET /reservations/user/{email}`
+| Test | Scenario | Expected |
+|---|---|---|
+| `testGetReservationsByUser_Success` | Valid email with one reservation | `200 OK` with list of 1 reservation and correct `userEmail` |
+| `testGetReservationsByUser_Empty` | No reservations for user | `200 OK` with empty list |
+| `testGetReservationsByUser_ServerError` | Database error triggers `ExecutionException` | `500 Internal Server Error` |
+
+
